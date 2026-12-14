@@ -60,7 +60,7 @@ button,input{font:inherit;color:inherit}
 
 /* ---------- 天气区 ---------- */
 .weather-form{
-  display:grid;grid-template-columns:1.4fr 1fr auto;gap:12px;align-items:end;margin-top:16px;
+  display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:12px;align-items:end;margin-top:16px;
 }
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
 .field input{
@@ -183,7 +183,7 @@ button,input{font:inherit;color:inherit}
   <!-- 目的地天气 -->
   <section class="card">
     <h2 class="section-title">🌤️ 目的地天气</h2>
-    <p class="section-sub">选择出发目的地与日期，获取当地天气、穿衣与出行建议（数据来自 Open-Meteo，可预报未来 16 天）</p>
+    <p class="section-sub">选择目的地与出发/结束日期，获取当地天气、穿衣与出行建议（数据来自 Open-Meteo，可预报未来 16 天）</p>
     <form class="weather-form" id="weatherForm">
       <label class="field">
         <span>目的地</span>
@@ -192,6 +192,10 @@ button,input{font:inherit;color:inherit}
       <label class="field">
         <span>出发日期</span>
         <input type="date" id="dateInput">
+      </label>
+      <label class="field">
+        <span>结束日期</span>
+        <input type="date" id="endInput">
       </label>
       <button type="submit" class="btn btn-primary">查询天气</button>
     </form>
@@ -422,12 +426,18 @@ const chipClass = c =>
 async function fetchWeather() {
   const dest = $('#destInput').value.trim();
   const dateStr = $('#dateInput').value;
+  const endStr = $('#endInput').value;
   const status = $('#weatherStatus');
   const days = $('#weatherDays');
 
   if (!dest) {
     status.classList.add('error');
     status.textContent = '⚠️ 请先输入目的地';
+    return;
+  }
+  if (endStr && dateStr && endStr < dateStr) {
+    status.classList.add('error');
+    status.textContent = '⚠️ 结束日期不能早于出发日期';
     return;
   }
   status.classList.remove('error');
@@ -454,8 +464,8 @@ async function fetchWeather() {
     if (!fRes.ok) throw new Error('网络异常，请稍后重试');
     const data = await fRes.json();
 
-    localStorage.setItem(WEATHER_KEY, JSON.stringify({ dest: dest, date: dateStr }));
-    renderWeather(place, data, dateStr);
+    localStorage.setItem(WEATHER_KEY, JSON.stringify({ dest: dest, date: dateStr, end: endStr }));
+    renderWeather(place, data, dateStr, endStr);
     status.textContent = '';
   } catch (err) {
     status.classList.add('error');
@@ -464,26 +474,39 @@ async function fetchWeather() {
   }
 }
 
-function renderWeather(place, data, dateStr) {
+function renderWeather(place, data, dateStr, endStr) {
   const days = $('#weatherDays');
   const d = data.daily;
   const today = new Date(); today.setHours(0, 0, 0, 0);
 
-  // 从出发日起展示（最多 7 天），超出预报范围则展示近期天气
+  // 只展示出发日到结束日之间的天数（预报最多 16 天）
   let startIdx = 0, beyond = false;
   if (dateStr) {
     const off = Math.round((new Date(dateStr + 'T00:00:00') - today) / 86400000);
     if (off >= d.time.length) beyond = true;
     else startIdx = Math.max(0, off);
   }
-  const end = Math.min(startIdx + 7, d.time.length);
+  let endIdx, truncated = false;
+  if (beyond) {
+    endIdx = Math.min(7, d.time.length);
+  } else if (endStr) {
+    const offEnd = Math.round((new Date(endStr + 'T00:00:00') - today) / 86400000);
+    endIdx = Math.min(offEnd + 1, d.time.length);
+    if (offEnd + 1 > d.time.length) truncated = true;
+  } else if (dateStr) {
+    endIdx = Math.min(startIdx + 7, d.time.length);
+  } else {
+    endIdx = Math.min(7, d.time.length);
+  }
+  if (endIdx <= startIdx) endIdx = Math.min(startIdx + 1, d.time.length);
 
+  const fmt = t => { const p = t.split('-'); return Number(p[1]) + '月' + Number(p[2]) + '日'; };
   let note;
   if (beyond) note = `<p class="weather-note">出发日期超出预报范围（16 天），以下为 <b>${esc(place.name)}</b> 近期天气供参考</p>`;
-  else note = `<p class="weather-note"><b>${esc(place.name)}</b> · ${dateStr ? '从出发日起共 ' + (end - startIdx) + ' 天' : '未来 7 天'}（当地时区）</p>`;
+  else note = `<p class="weather-note"><b>${esc(place.name)}</b> · ${fmt(d.time[startIdx])} – ${fmt(d.time[endIdx - 1])} · 共 ${endIdx - startIdx} 天（当地时区）${truncated ? '，结束日期超出预报范围已截断' : ''}</p>`;
 
   const cards = [];
-  for (let i = startIdx; i < end; i++) {
+  for (let i = startIdx; i < endIdx; i++) {
     const date = new Date(d.time[i] + 'T00:00:00');
     const w = WMO[d.weather_code[i]] || ['未知', '🌡️'];
     const max = Math.round(d.temperature_2m_max[i]);
@@ -515,11 +538,18 @@ function init() {
     if (w) {
       $('#destInput').value = w.dest || '';
       $('#dateInput').value = w.date || '';
+      $('#endInput').value = w.end || '';
     }
   } catch (e) {}
 
   $('#dateInput').min = todayStr();
   if (!$('#dateInput').value) $('#dateInput').value = todayStr();
+  // 结束日期不早于出发日期；改出发日期时同步约束
+  $('#endInput').min = $('#dateInput').value;
+  $('#dateInput').addEventListener('change', () => {
+    $('#endInput').min = $('#dateInput').value;
+    if ($('#endInput').value && $('#endInput').value < $('#dateInput').value) $('#endInput').value = '';
+  });
 
   $('#weatherForm').addEventListener('submit', e => {
     e.preventDefault();
