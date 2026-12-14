@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f9e74">
+<title>出发清单 · 旅行打包助手</title>
+<style>
+:root{
+  --bg:#f4f8f6;
+  --card:#ffffff;
+  --ink:#2f3d37;
+  --muted:#80918a;
+  --accent:#2f9e74;
+  --accent-strong:#24825e;
+  --accent-soft:#e4f3ec;
+  --danger:#e0725f;
+  --line:#e6ede9;
+  --radius:16px;
+  --shadow:0 2px 14px rgba(46,91,73,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(180deg,#e9f4ee 0%,var(--bg) 300px);
+  color:var(--ink);
+  min-height:100vh;
+  line-height:1.5;
+}
+button,input{font:inherit;color:inherit}
+
+/* ---------- 头部 ---------- */
+.app-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  max-width:1080px;margin:0 auto;padding:22px 20px 10px;
+}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{font-size:30px;background:var(--accent-soft);border-radius:14px;padding:9px;line-height:1}
+.brand h1{font-size:22px;letter-spacing:.5px}
+.brand p{color:var(--muted);font-size:13px;margin-top:1px}
+
+/* ---------- 按钮 ---------- */
+.btn{border:none;cursor:pointer;border-radius:12px;padding:10px 18px;font-weight:600;font-size:14.5px;transition:transform .08s ease,background .15s ease,box-shadow .15s ease}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(47,158,116,.25)}
+.btn-primary:hover{background:var(--accent-strong)}
+.btn-ghost{background:transparent;color:var(--muted)}
+.btn-ghost:hover{background:#f0f5f2}
+.btn-add{padding:9px 16px}
+
+/* ---------- 主体 ---------- */
+.container{max-width:1080px;margin:0 auto;padding:6px 20px 40px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.section-title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.section-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.lists-section{margin-top:28px}
+.lists-section .section-title{margin-bottom:14px}
+
+/* ---------- 天气区 ---------- */
+.weather-form{
+  display:grid;grid-template-columns:1.4fr 1fr auto;gap:12px;align-items:end;margin-top:16px;
+}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.field input{
+  border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;
+  background:#fbfdfc;outline:none;transition:border .15s ease,background .15s ease;min-width:0;
+}
+.field input:focus{border-color:var(--accent);background:#fff}
+.weather-status{min-height:20px;margin-top:12px;font-size:13px;color:var(--muted)}
+.weather-status.error{color:var(--danger)}
+.weather-note{font-size:12.5px;color:var(--muted);margin-top:16px}
+.weather-days{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;margin-top:10px;
+}
+.day-card{
+  background:linear-gradient(160deg,#f9fcfa,#f1f8f4);border:1px solid var(--line);
+  border-radius:14px;padding:14px 12px;text-align:center;
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.day-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.day-card.dep{border-color:var(--accent);background:linear-gradient(160deg,#f0faf5,#e3f4ec);box-shadow:0 4px 14px rgba(47,158,116,.12)}
+.d-badge{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;font-size:11px;padding:2px 9px;margin-bottom:6px}
+.d-date{font-weight:700;font-size:14px}
+.d-week{color:var(--muted);font-size:12px;margin-top:1px}
+.day-icon{font-size:34px;margin:8px 0 2px;line-height:1.2}
+.day-desc{font-size:13px;color:var(--muted)}
+.day-temp{font-size:16px;font-weight:700;margin-top:6px}
+.day-temp .low{color:var(--muted);font-weight:500;font-size:14px}
+.day-meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:center}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;font-size:11.5px;padding:3px 9px;color:#4c6058}
+.chip.rain{background:#e8f4fb;border-color:#c8e3f2;color:#3d7ea6}
+.chip.hot{background:#fff2ea;border-color:#f6d5c4;color:#c16a45}
+.chip.cool{background:#eef2f8;border-color:#d8e0ec;color:#5b6d8c}
+
+/* ---------- 清单卡片 ---------- */
+.lists-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.list-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;display:flex;flex-direction:column;gap:12px}
+.list-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.list-title{font-size:17px;font-weight:700;word-break:break-all}
+.list-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.list-del{background:none;border:none;cursor:pointer;font-size:14px;color:#c9d6cf;padding:5px 8px;border-radius:8px;line-height:1}
+.list-del:hover{color:var(--danger);background:#fdf1ee}
+.progress{height:6px;background:#edf3ef;border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#49b58a,var(--accent));border-radius:999px;transition:width .3s ease}
+.items{list-style:none;display:flex;flex-direction:column;gap:2px}
+.item{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:10px;cursor:pointer;transition:background .12s ease}
+.item:hover{background:#f6faf8}
+.toggle{
+  flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #d8e3dd;background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:11px;color:#a7b8af;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+.item.done .toggle{background:var(--accent);border-color:var(--accent);color:#fff;animation:pop .18s ease}
+.item .txt{flex:1;font-size:15px;word-break:break-all}
+.item.done .txt{color:var(--muted);text-decoration:line-through}
+.item .rm{
+  flex:none;border:none;background:none;cursor:pointer;color:#c9d6cf;font-size:12px;
+  padding:5px 7px;border-radius:8px;line-height:1;visibility:hidden;
+}
+.item:hover .rm{visibility:visible}
+.item .rm:hover{color:var(--danger);background:#fdf1ee}
+@media (hover:none){.item .rm{visibility:visible}}
+.list-empty{font-size:13px;color:var(--muted);text-align:center;padding:4px 0}
+.add-row{display:flex;gap:8px;margin-top:auto}
+.add-row input{
+  flex:1;border:1.5px dashed var(--line);border-radius:12px;padding:9px 12px;font-size:14.5px;
+  background:#fbfdfc;outline:none;min-width:0;transition:border .15s ease;
+}
+.add-row input:focus{border-color:var(--accent);border-style:solid;background:#fff}
+
+.empty{
+  grid-column:1/-1;text-align:center;color:var(--muted);padding:44px 12px;
+  background:var(--card);border-radius:var(--radius);border:1.5px dashed var(--line);
+}
+.empty p{margin:10px 0 16px}
+
+/* ---------- 弹窗 ---------- */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(38,54,46,.35);backdrop-filter:blur(2px);
+  display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;
+}
+.modal{
+  background:#fff;border-radius:18px;padding:24px;width:100%;max-width:360px;
+  box-shadow:0 10px 40px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:14px;
+  animation:pop .18s ease;
+}
+@keyframes pop{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h3{font-size:17px}
+.modal input{border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;outline:none}
+.modal input:focus{border-color:var(--accent)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+.modal-hint{font-size:12px;color:var(--muted)}
+
+/* ---------- 移动端 ---------- */
+@media (max-width:640px){
+  .app-header{padding:16px 14px 8px}
+  .container{padding:4px 14px 36px}
+  .brand h1{font-size:20px}
+  .weather-form{grid-template-columns:1fr}
+  .weather-days{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  .card{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="logo">🧳</span>
+    <div>
+      <h1>出发清单</h1>
+      <p>打包不遗漏，轻松去旅行</p>
+    </div>
+  </div>
+  <button class="btn btn-primary" id="btnNewList">＋ 新建清单</button>
+</header>
+
+<main class="container">
+
+  <!-- 目的地天气 -->
+  <section class="card">
+    <h2 class="section-title">🌤️ 目的地天气</h2>
+    <p class="section-sub">选择出发目的地与日期，获取当地天气、穿衣与出行建议（数据来自 Open-Meteo，可预报未来 16 天）</p>
+    <form class="weather-form" id="weatherForm">
+      <label class="field">
+        <span>目的地</span>
+        <input type="text" id="destInput" placeholder="例如：三亚 / 东京 / Paris" list="destSuggestions" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>出发日期</span>
+        <input type="date" id="dateInput">
+      </label>
+      <button type="submit" class="btn btn-primary">查询天气</button>
+    </form>
+    <datalist id="destSuggestions">
+      <option value="三亚"></option><option value="北京"></option><option value="上海"></option>
+      <option value="广州"></option><option value="成都"></option><option value="杭州"></option>
+      <option value="西安"></option><option value="重庆"></option><option value="厦门"></option>
+      <option value="青岛"></option><option value="哈尔滨"></option><option value="丽江"></option>
+      <option value="大理"></option><option value="桂林"></option><option value="拉萨"></option>
+      <option value="乌鲁木齐"></option><option value="香港"></option><option value="澳门"></option>
+      <option value="台北"></option><option value="东京"></option><option value="大阪"></option>
+      <option value="首尔"></option><option value="曼谷"></option><option value="新加坡"></option>
+      <option value="巴黎"></option><option value="伦敦"></option><option value="纽约"></option>
+    </datalist>
+    <div class="weather-status" id="weatherStatus"></div>
+    <div class="weather-days" id="weatherDays"></div>
+  </section>
+
+  <!-- 清单列表 -->
+  <section class="lists-section">
+    <h2 class="section-title">📋 我的清单</h2>
+    <div class="lists-grid" id="listsGrid"></div>
+  </section>
+
+</main>
+
+<!-- 新建清单弹窗 -->
+<div class="modal-overlay" id="modalOverlay" hidden>
+  <div class="modal">
+    <h3>新建旅行清单</h3>
+    <input id="newListName" maxlength="20" placeholder="给清单起个名字，如：三亚五日游">
+    <p class="modal-hint">创建后会自动带上常用物品，可自行增删</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnCancel">取消</button>
+      <button class="btn btn-primary" id="btnCreate">创建</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+
+/* ================= 清单数据 ================= */
+const STORE_KEY = 'travel-pack-lists-v1';
+const WEATHER_KEY = 'travel-pack-weather-v1';
+const DEFAULT_ITEMS = ['身份证/护照', '手机充电器', '充电宝', '换洗衣物', '洗漱用品', '毛巾', '雨伞', '常用药品', '防晒霜', '现金/银行卡'];
+
+let lists = [];
+try { lists = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { lists = []; }
+
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(lists)); }
+
+function addList(name) {
+  lists.unshift({
+    id: uid(),
+    name: name,
+    createdAt: Date.now(),
+    items: DEFAULT_ITEMS.map(t => ({ id: uid(), text: t, done: false }))
+  });
+  save();
+  render();
+}
+
+/* ================= 渲染 ================= */
+function render() {
+  const grid = $('#listsGrid');
+  if (!lists.length) {
+    grid.innerHTML = `
+      <div class="empty">
+        <div style="font-size:40px">🧳</div>
+        <p>还没有清单，点击「新建清单」开始准备吧</p>
+        <button class="btn btn-primary" onclick="openModal()">＋ 新建清单</button>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = lists.map(l => {
+    const done = l.items.filter(i => i.done).length;
+    const pct = l.items.length ? Math.round(done / l.items.length * 100) : 0;
+    return `
+    <article class="list-card" data-id="${l.id}">
+      <div class="list-head">
+        <div>
+          <h3 class="list-title">${esc(l.name)}</h3>
+          <p class="list-sub">已打包 ${done} / ${l.items.length}</p>
+        </div>
+        <button class="list-del" title="删除清单" data-action="del-list">🗑️</button>
+      </div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+      ${l.items.length ? `
+      <ul class="items">
+        ${l.items.map(it => `
+          <li class="item${it.done ? ' done' : ''}" data-id="${it.id}">
+            <span class="toggle">${it.done ? '✓' : '✕'}</span>
+            <span class="txt">${esc(it.text)}</span>
+            <button class="rm" title="删除条目" data-action="del-item">✕</button>
+          </li>`).join('')}
+      </ul>` : `<p class="list-empty">清单空空的，快添加些物品吧 ✨</p>`}
+      <div class="add-row">
+        <input type="text" placeholder="添加物品，回车确认" maxlength="30" data-add-input>
+        <button class="btn btn-primary btn-add" data-action="add-item">＋</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+/* ================= 清单交互（事件委托） ================= */
+const grid = $('#listsGrid');
+
+grid.addEventListener('click', e => {
+  const card = e.target.closest('.list-card');
+  if (!card) return;
+  const list = lists.find(l => l.id === card.dataset.id);
+  if (!list) return;
+
+  // 删除条目 / 切换完成状态
+  const li = e.target.closest('.item');
+  if (li) {
+    const it = list.items.find(i => i.id === li.dataset.id);
+    if (!it) return;
+    if (e.target.closest('[data-action="del-item"]')) {
+      list.items = list.items.filter(i => i.id !== it.id);
+      save(); render();
+    } else {
+      it.done = !it.done;
+      save(); render();
+    }
+    return;
+  }
+
+  // 添加条目
+  if (e.target.closest('[data-action="add-item"]')) {
+    addItemFromInput(card);
+    return;
+  }
+
+  // 删除整个清单
+  if (e.target.closest('[data-action="del-list"]')) {
+    if (confirm(`确定删除清单「${list.name}」吗？`)) {
+      lists = lists.filter(l => l.id !== list.id);
+      save(); render();
+    }
+  }
+});
+
+grid.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('[data-add-input]')) {
+    e.preventDefault();
+    addItemFromInput(e.target.closest('.list-card'));
+  }
+});
+
+function addItemFromInput(card) {
+  const input = card.querySelector('[data-add-input]');
+  const list = lists.find(l => l.id === card.dataset.id);
+  const text = input.value.trim();
+  if (!text || !list) return;
+  list.items.push({ id: uid(), text: text, done: false });
+  save(); render();
+}
+
+/* ================= 新建清单弹窗 ================= */
+function openModal() {
+  const dest = $('#destInput').value.trim();
+  $('#newListName').value = dest ? dest + ' 旅行清单' : '';
+  $('#modalOverlay').hidden = false;
+  setTimeout(() => $('#newListName').focus(), 30);
+}
+function closeModal() { $('#modalOverlay').hidden = true; }
+
+$('#btnNewList').addEventListener('click', openModal);
+$('#btnCancel').addEventListener('click', closeModal);
+$('#modalOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+$('#btnCreate').addEventListener('click', () => {
+  const name = $('#newListName').value.trim() || '我的旅行清单';
+  addList(name);
+  closeModal();
+});
+$('#newListName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnCreate').click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ================= 天气 ================= */
+const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const WMO = {
+  0: ['晴', '☀️'], 1: ['大部晴朗', '🌤️'], 2: ['多云', '⛅'], 3: ['阴', '☁️'],
+  45: ['雾', '🌫️'], 48: ['雾凇', '🌫️'],
+  51: ['毛毛雨', '🌦️'], 53: ['毛毛雨', '🌦️'], 55: ['毛毛雨', '🌦️'],
+  61: ['小雨', '🌧️'], 63: ['中雨', '🌧️'], 65: ['大雨', '🌧️'],
+  66: ['冻雨', '🌧️'], 67: ['冻雨', '🌧️'],
+  71: ['小雪', '🌨️'], 73: ['中雪', '🌨️'], 75: ['大雪', '❄️'], 77: ['雪粒', '❄️'],
+  80: ['阵雨', '🌦️'], 81: ['阵雨', '🌦️'], 82: ['强阵雨', '🌧️'],
+  85: ['阵雪', '🌨️'], 86: ['阵雪', '🌨️'],
+  95: ['雷阵雨', '⛈️'], 96: ['雷阵雨伴冰雹', '⛈️'], 99: ['雷阵雨伴冰雹', '⛈️']
+};
+
+function makeAdvice(max, min, rain, wind, code) {
+  const chips = [];
+  const snow = (code >= 71 && code <= 77) || code === 85 || code === 86;
+  // 穿衣建议：按最高温分层
+  if (max >= 32) chips.push('短袖短裤', '加强防晒');
+  else if (max >= 27) chips.push('短袖/裙装', '注意防晒');
+  else if (max >= 22) chips.push('薄长袖/T恤', '备薄外套');
+  else if (max >= 17) chips.push('长袖+薄外套');
+  else if (max >= 11) chips.push('毛衣/卫衣', '配外套');
+  else if (max >= 5) chips.push('厚外套/棉服');
+  else chips.push('羽绒服', '保暖内衣');
+  // 出行建议
+  if (rain >= 60) chips.push('带雨伞');
+  else if (rain >= 30) chips.push('备折叠伞');
+  if (max - min >= 10) chips.push('温差大备外套');
+  if (wind >= 30) chips.push('注意防风');
+  if (snow) chips.push('防滑保暖鞋');
+  if (rain >= 40 && max >= 25) chips.push('闷热防暑');
+  return chips.slice(0, 6);
+}
+
+const chipClass = c =>
+  /伞/.test(c) ? 'rain' :
+  /防晒|短袖|防暑/.test(c) ? 'hot' :
+  /羽绒|保暖|棉服|厚外套/.test(c) ? 'cool' : '';
+
+async function fetchWeather() {
+  const dest = $('#destInput').value.trim();
+  const dateStr = $('#dateInput').value;
+  const status = $('#weatherStatus');
+  const days = $('#weatherDays');
+
+  if (!dest) {
+    status.classList.add('error');
+    status.textContent = '⚠️ 请先输入目的地';
+    return;
+  }
+  status.classList.remove('error');
+  status.textContent = '🔍 正在查询天气…';
+  days.innerHTML = '';
+
+  try {
+    // 1. 目的地 → 经纬度
+    const geoRes = await fetch(
+      'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(dest) +
+      '&count=1&language=zh&format=json'
+    );
+    if (!geoRes.ok) throw new Error('网络异常，请稍后重试');
+    const geo = await geoRes.json();
+    if (!geo.results || !geo.results.length) throw new Error('未找到该目的地，试试城市名或拼音');
+
+    // 2. 经纬度 → 16 天预报
+    const place = geo.results[0];
+    const fRes = await fetch(
+      'https://api.open-meteo.com/v1/forecast?latitude=' + place.latitude + '&longitude=' + place.longitude +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max' +
+      '&timezone=auto&forecast_days=16'
+    );
+    if (!fRes.ok) throw new Error('网络异常，请稍后重试');
+    const data = await fRes.json();
+
+    localStorage.setItem(WEATHER_KEY, JSON.stringify({ dest: dest, date: dateStr }));
+    renderWeather(place, data, dateStr);
+    status.textContent = '';
+  } catch (err) {
+    status.classList.add('error');
+    status.textContent = '⚠️ ' + (err.message || '查询失败，请稍后重试');
+    days.innerHTML = '';
+  }
+}
+
+function renderWeather(place, data, dateStr) {
+  const days = $('#weatherDays');
+  const d = data.daily;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+
+  // 从出发日起展示（最多 7 天），超出预报范围则展示近期天气
+  let startIdx = 0, beyond = false;
+  if (dateStr) {
+    const off = Math.round((new Date(dateStr + 'T00:00:00') - today) / 86400000);
+    if (off >= d.time.length) beyond = true;
+    else startIdx = Math.max(0, off);
+  }
+  const end = Math.min(startIdx + 7, d.time.length);
+
+  let note;
+  if (beyond) note = `<p class="weather-note">出发日期超出预报范围（16 天），以下为 <b>${esc(place.name)}</b> 近期天气供参考</p>`;
+  else note = `<p class="weather-note"><b>${esc(place.name)}</b> · ${dateStr ? '从出发日起共 ' + (end - startIdx) + ' 天' : '未来 7 天'}（当地时区）</p>`;
+
+  const cards = [];
+  for (let i = startIdx; i < end; i++) {
+    const date = new Date(d.time[i] + 'T00:00:00');
+    const w = WMO[d.weather_code[i]] || ['未知', '🌡️'];
+    const max = Math.round(d.temperature_2m_max[i]);
+    const min = Math.round(d.temperature_2m_min[i]);
+    const rain = d.precipitation_probability_max[i] || 0;
+    const wind = Math.round(d.wind_speed_10m_max[i] || 0);
+    const isDep = dateStr && d.time[i] === dateStr;
+    const chips = makeAdvice(max, min, rain, wind, d.weather_code[i]);
+    cards.push(`
+      <div class="day-card${isDep ? ' dep' : ''}">
+        ${isDep ? '<span class="d-badge">出发日</span>' : ''}
+        <div class="d-date">${date.getMonth() + 1}月${date.getDate()}日</div>
+        <div class="d-week">${WEEK[date.getDay()]}</div>
+        <div class="day-icon">${w[1]}</div>
+        <div class="day-desc">${w[0]}</div>
+        <div class="day-temp">${min}°<span class="low"> ~ </span>${max}°</div>
+        <div class="day-meta">💧 ${rain}% · 🌬️ ${wind}km/h</div>
+        <div class="chips">${chips.map(c => `<span class="chip ${chipClass(c)}">${c}</span>`).join('')}</div>
+      </div>`);
+  }
+  days.innerHTML = note + cards.join('');
+}
+
+/* ================= 初始化 ================= */
+function init() {
+  // 恢复上次查询的目的地与日期
+  try {
+    const w = JSON.parse(localStorage.getItem(WEATHER_KEY) || 'null');
+    if (w) {
+      $('#destInput').value = w.dest || '';
+      $('#dateInput').value = w.date || '';
+    }
+  } catch (e) {}
+
+  $('#dateInput').min = todayStr();
+  if (!$('#dateInput').value) $('#dateInput').value = todayStr();
+
+  $('#weatherForm').addEventListener('submit', e => {
+    e.preventDefault();
+    fetchWeather();
+  });
+
+  render();
+
+  // 有保存过的目的地则自动查一次天气
+  if ($('#destInput').value.trim()) fetchWeather();
+}
+
+init();
+</script>
+</body>
+</html>
